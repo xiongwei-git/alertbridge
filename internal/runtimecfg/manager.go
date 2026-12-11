@@ -56,23 +56,26 @@ type snapshot struct {
 }
 
 type storedChannelConfig struct {
-	Webhook        string   `json:"webhook,omitempty"`
-	SigningSecret  string   `json:"signing_secret,omitempty"`
-	MessageType    string   `json:"message_type,omitempty"`
-	Keyword        string   `json:"keyword,omitempty"`
-	AllowedHosts   []string `json:"allowed_hosts,omitempty"`
-	BotToken       string   `json:"bot_token,omitempty"`
-	ChatID         string   `json:"chat_id,omitempty"`
-	BaseURL        string   `json:"base_url,omitempty"`
-	Endpoint       string   `json:"endpoint,omitempty"`
-	Token          string   `json:"token,omitempty"`
-	SMTPHost       string   `json:"smtp_host,omitempty"`
-	SMTPPort       int      `json:"smtp_port,omitempty"`
-	SMTPUsername   string   `json:"smtp_username,omitempty"`
-	SMTPPassword   string   `json:"smtp_password,omitempty"`
-	SMTPFrom       string   `json:"smtp_from,omitempty"`
-	SMTPRecipients []string `json:"smtp_recipients,omitempty"`
-	SMTPMode       string   `json:"smtp_mode,omitempty"`
+	WxPusherAppToken string   `json:"wxpusher_app_token,omitempty"`
+	WxPusherUIDs     []string `json:"wxpusher_uids,omitempty"`
+	WxPusherTopicIDs []int64  `json:"wxpusher_topic_ids,omitempty"`
+	Webhook          string   `json:"webhook,omitempty"`
+	SigningSecret    string   `json:"signing_secret,omitempty"`
+	MessageType      string   `json:"message_type,omitempty"`
+	Keyword          string   `json:"keyword,omitempty"`
+	AllowedHosts     []string `json:"allowed_hosts,omitempty"`
+	BotToken         string   `json:"bot_token,omitempty"`
+	ChatID           string   `json:"chat_id,omitempty"`
+	BaseURL          string   `json:"base_url,omitempty"`
+	Endpoint         string   `json:"endpoint,omitempty"`
+	Token            string   `json:"token,omitempty"`
+	SMTPHost         string   `json:"smtp_host,omitempty"`
+	SMTPPort         int      `json:"smtp_port,omitempty"`
+	SMTPUsername     string   `json:"smtp_username,omitempty"`
+	SMTPPassword     string   `json:"smtp_password,omitempty"`
+	SMTPFrom         string   `json:"smtp_from,omitempty"`
+	SMTPRecipients   []string `json:"smtp_recipients,omitempty"`
+	SMTPMode         string   `json:"smtp_mode,omitempty"`
 }
 
 type ClientView struct {
@@ -103,20 +106,22 @@ type ChannelView struct {
 }
 
 type ChannelInput struct {
-	ID             string
-	Type           string
-	Enabled        bool
-	Endpoint       string
-	Secret         string
-	ChatID         string
-	SMTPHost       string
-	SMTPPort       int
-	SMTPUsername   string
-	SMTPFrom       string
-	SMTPRecipients []string
-	SMTPMode       string
-	MessageType    string
-	Keyword        *string
+	WxPusherUIDs     []string
+	WxPusherTopicIDs []int64
+	ID               string
+	Type             string
+	Enabled          bool
+	Endpoint         string
+	Secret           string
+	ChatID           string
+	SMTPHost         string
+	SMTPPort         int
+	SMTPUsername     string
+	SMTPFrom         string
+	SMTPRecipients   []string
+	SMTPMode         string
+	MessageType      string
+	Keyword          *string
 }
 
 type RouteView struct {
@@ -482,6 +487,7 @@ func (m *Manager) ChannelForEdit(ctx context.Context, id string) (ChannelInput, 
 		return ChannelInput{}, err
 	}
 	return ChannelInput{ID: record.ID, Type: record.Type, Enabled: record.Enabled,
+		WxPusherUIDs: cfg.WxPusherUIDs, WxPusherTopicIDs: cfg.WxPusherTopicIDs,
 		ChatID: cfg.ChatID, SMTPHost: cfg.SMTPHost, SMTPPort: cfg.SMTPPort,
 		SMTPUsername: cfg.SMTPUsername, SMTPFrom: cfg.SMTPFrom, SMTPRecipients: cfg.SMTPRecipients,
 		SMTPMode: cfg.SMTPMode, MessageType: cfg.MessageType, Keyword: &cfg.Keyword}, nil
@@ -611,6 +617,16 @@ func (m *Manager) buildChannel(record store.ChannelRecord, cfg storedChannelConf
 		}
 		view.Summary, view.HasSecret = hostSummary(cfg.Endpoint), cfg.Token != ""
 		return channel.NewNtfySender(channel.NtfyConfig{Endpoint: cfg.Endpoint, Token: cfg.Token, Client: channel.SecureHTTPClient(m.requestTimeout)}), view, nil
+	case "wxpusher":
+		if err := validateWxPusherConfig(cfg); err != nil {
+			return nil, view, err
+		}
+		view.Summary = fmt.Sprintf("%d 个用户 / %d 个主题", len(cfg.WxPusherUIDs), len(cfg.WxPusherTopicIDs))
+		view.HasSecret = true
+		return channel.NewWxPusherSender(channel.WxPusherConfig{
+			AppToken: cfg.WxPusherAppToken, UIDs: cfg.WxPusherUIDs,
+			TopicIDs: cfg.WxPusherTopicIDs, Client: channel.SecureHTTPClient(m.requestTimeout),
+		}), view, nil
 	case "smtp":
 		if cfg.SMTPHost == "" || cfg.SMTPPort < 1 || cfg.SMTPPort > 65535 || (cfg.SMTPMode != "tls" && cfg.SMTPMode != "starttls") {
 			return nil, view, errors.New("invalid SMTP endpoint")
@@ -696,6 +712,17 @@ func mergeChannelInput(cfg *storedChannelConfig, input ChannelInput, allowHTTP b
 			cfg.Token = input.Secret
 		}
 		return validateURL(cfg.Endpoint, nil, allowHTTP)
+	case "wxpusher":
+		if token := strings.TrimSpace(input.Secret); token != "" {
+			cfg.WxPusherAppToken = token
+		}
+		if input.WxPusherUIDs != nil {
+			cfg.WxPusherUIDs = input.WxPusherUIDs
+		}
+		if input.WxPusherTopicIDs != nil {
+			cfg.WxPusherTopicIDs = input.WxPusherTopicIDs
+		}
+		return validateWxPusherConfig(*cfg)
 	case "smtp":
 		if input.SMTPHost != "" {
 			cfg.SMTPHost = strings.TrimSpace(input.SMTPHost)
@@ -729,8 +756,31 @@ func mergeChannelInput(cfg *storedChannelConfig, input ChannelInput, allowHTTP b
 		}
 		return nil
 	default:
-		return errors.New("channel type must be feishu, telegram, ntfy, or smtp")
+		return errors.New("unsupported channel type")
 	}
+}
+
+func validateWxPusherConfig(cfg storedChannelConfig) error {
+	if !strings.HasPrefix(cfg.WxPusherAppToken, "AT_") || len(cfg.WxPusherAppToken) <= len("AT_") {
+		return errors.New("请填写 WxPusher 应用的 appToken")
+	}
+	if len(cfg.WxPusherUIDs)+len(cfg.WxPusherTopicIDs) == 0 {
+		return errors.New("请填写至少一个用户 UID 或主题 ID")
+	}
+	if len(cfg.WxPusherUIDs) > 2000 || len(cfg.WxPusherTopicIDs) > 5 {
+		return errors.New("WxPusher 单个渠道最多配置 2000 个 UID 和 5 个主题")
+	}
+	for _, uid := range cfg.WxPusherUIDs {
+		if !strings.HasPrefix(uid, "UID_") || len(uid) <= len("UID_") {
+			return errors.New("WxPusher 用户 UID 必须以 UID_ 开头")
+		}
+	}
+	for _, id := range cfg.WxPusherTopicIDs {
+		if id <= 0 {
+			return errors.New("WxPusher 主题 ID 必须是正整数")
+		}
+	}
+	return nil
 }
 
 func (m *Manager) encryptConfig(cfg storedChannelConfig) ([]byte, error) {

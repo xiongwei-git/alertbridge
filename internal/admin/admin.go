@@ -65,6 +65,7 @@ type pageData struct {
 	IngressTokens        []runtimecfg.IngressTokenView
 	Channels             []runtimecfg.ChannelView
 	ChannelEdit          *runtimecfg.ChannelInput
+	ChannelType          string
 	EditRecipients       string
 	Routes               []runtimecfg.RouteView
 	Silences             []store.SilenceRecord
@@ -494,6 +495,10 @@ func (h *Handler) channels(w http.ResponseWriter, r *http.Request, session store
 	}
 	data := h.page(r, session, "通知渠道", "channels", "", store.DashboardStats{})
 	data.Channels = h.cfg.Gateway.Channels()
+	switch kind := r.URL.Query().Get("type"); kind {
+	case "feishu", "telegram", "ntfy", "smtp", "wxpusher":
+		data.ChannelType = kind
+	}
 	if id := r.URL.Query().Get("edit"); id != "" {
 		input, err := h.cfg.Gateway.ChannelForEdit(r.Context(), id)
 		if err != nil {
@@ -505,6 +510,7 @@ func (h *Handler) channels(w http.ResponseWriter, r *http.Request, session store
 			return
 		}
 		data.ChannelEdit = &input
+		data.ChannelType = input.Type
 		data.EditRecipients = strings.Join(input.SMTPRecipients, ", ")
 	}
 	h.render(w, http.StatusOK, "channels.html", data)
@@ -518,8 +524,25 @@ func (h *Handler) saveChannel(w http.ResponseWriter, r *http.Request, _ store.Ad
 	port, _ := strconv.Atoi(r.Form.Get("smtp_port"))
 	keyword := strings.TrimSpace(r.Form.Get("keyword"))
 	input := runtimecfg.ChannelInput{ID: strings.TrimSpace(r.Form.Get("id")), Type: r.Form.Get("type"), Enabled: r.Form.Get("enabled") == "on", Endpoint: strings.TrimSpace(r.Form.Get("endpoint")), Secret: r.Form.Get("secret"), ChatID: strings.TrimSpace(r.Form.Get("chat_id")), SMTPHost: strings.TrimSpace(r.Form.Get("smtp_host")), SMTPPort: port, SMTPUsername: strings.TrimSpace(r.Form.Get("smtp_username")), SMTPFrom: strings.TrimSpace(r.Form.Get("smtp_from")), SMTPRecipients: splitCSV(r.Form.Get("smtp_recipients")), SMTPMode: r.Form.Get("smtp_mode"), MessageType: r.Form.Get("message_type"), Keyword: &keyword}
+	editorURL := "/admin/channels"
+	if input.Type == "wxpusher" {
+		editorURL += "?type=wxpusher"
+		if r.Form.Get("editing") == "1" {
+			editorURL += "&edit=" + url.QueryEscape(input.ID)
+		}
+		input.WxPusherUIDs = splitCSV(r.Form.Get("wxpusher_uids"))
+		input.WxPusherTopicIDs = []int64{}
+		for _, value := range splitCSV(r.Form.Get("wxpusher_topic_ids")) {
+			topicID, err := strconv.ParseInt(value, 10, 64)
+			if err != nil || topicID <= 0 {
+				h.redirectFailure(w, r, editorURL, errors.New("WxPusher 主题 ID 必须是正整数"))
+				return
+			}
+			input.WxPusherTopicIDs = append(input.WxPusherTopicIDs, topicID)
+		}
+	}
 	if err := h.cfg.Gateway.UpsertChannel(r.Context(), input); err != nil {
-		h.redirectFailure(w, r, "/admin/channels", err)
+		h.redirectFailure(w, r, editorURL, err)
 		return
 	}
 	http.Redirect(w, r, "/admin/channels?ok=saved", http.StatusSeeOther)

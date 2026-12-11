@@ -9,3 +9,134 @@
 @media(max-width:820px){.guide-steps,.guide-facts,.guide-grid{grid-template-columns:1fr}.guide-selector{align-items:stretch;flex-direction:column}.guide-selector .button{width:100%}.guide-hero{gap:20px}.guide-steps li{grid-template-columns:30px minmax(0,1fr)}.code-block{padding:14px;font-size:11px}}
 @media(max-width:480px){.metric-grid{grid-template-columns:1fr 1fr}.metric{padding:14px}.metric strong{font-size:25px}.live-indicator{display:none}.login-card{padding:24px 20px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+.channels-page {
+  --channel-body: 1rem;
+  --channel-control: .875rem;
+  --channel-heading: 1.125rem;
+  --channel-page-heading: 1.75rem;
+  --channel-control-border: var(--muted);
+  --channel-error: #9b2334;
+}
+
+@media (prefers-color-scheme: dark) {
+  .channels-page { --channel-error: #ff9da7; }
+}
+
+.channels-page .page-header h1 {
+  font-size: var(--channel-page-heading);
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.channels-page .page-header { flex-wrap: wrap; }
+.channels-page .notice.error { color: var(--channel-error); }
+
+.channels-workspace {
+  max-width: 72rem;
+  font-size: var(--channel-body);
+  line-height: 1.65;
+}
+
+.channel-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.channel-list-heading h2, .channel-header h3 {
+  margin: 0;
+  font-size: var(--channel-heading);
+  line-height: 1.45;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.channel-list .channel-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+  align-items: start;
+  gap: .75rem 1.25rem;
+  min-height: 0;
+  padding: 1rem 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.channel-list-heading + .channel-card { margin-top: .875rem; }
+.channel-list .channel-card:last-child { padding-bottom: 0; }
+.channel-list .channel-header { min-height: 0; }
+.channel-list .channel-summary { overflow-wrap: anywhere; }
+
+.channel-list .channel-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  margin: 0;
+}
+.channel-list .channel-meta div { display: block; border: 0; padding: 0; }
+.channel-list .channel-meta dd { font-weight: 500; }
+.channel-list .status { color: var(--text); font-weight: 600; }
+.channel-list .channel-actions { margin: 0; padding: 0; }
+
+.channels-page .live-indicator,
+.channels-workspace :is(.button, .status, .channel-meta, .channel-summary, .channel-hint, .channel-types, label, .channel-list-heading a) {
+  font-size: var(--channel-control);
+  line-height: 1.5;
+}
+
+.channels-workspace .button { min-height: 2.375rem; font-weight: 600; }
+.channels-workspace .button:not(.primary) { border-color: var(--channel-control-border); }
+.channels-workspace .button.danger { color: var(--channel-error); }
+
+.channel-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: 1rem 0;
+}
+
+.channel-types a {
+  padding: .375rem .625rem;
+  border: 1px solid var(--channel-control-border);
+  border-radius: .375rem;
+  text-decoration: none;
+}
+
+.channel-types [aria-current] {
+  background: var(--primary);
+  color: var(--bg);
+  border-color: var(--primary);
+  font-weight: 600;
+}
+
+.channel-copy { margin: .875rem 0; }
+.channel-editor { scroll-margin-top: 1rem; }
+.channel-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 1rem;
+}
+.channel-form label { align-content: start; font-weight: 600; overflow-wrap: anywhere; }
+.channel-form :is(input, select) { min-width: 0; border-color: var(--channel-control-border); font-weight: 500; }
+.channel-form input::placeholder { color: var(--muted); }
+.channel-form .channel-hint { color: var(--muted); font-weight: 500; }
+.channel-form .channel-full { grid-column: 1 / -1; }
+
+.channels-page :is(a, button, input, select):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 76rem) {
+  .channel-list .channel-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+  .channel-list .channel-actions { grid-column: 1 / -1; }
+}
+
+@media (max-width: 42rem) {
+  .channel-list .channel-card, .channel-form { grid-template-columns: minmax(0, 1fr); }
+  .channel-list .channel-card { gap: .75rem; }
+}

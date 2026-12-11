@@ -85,7 +85,7 @@ func TestAdminAuthenticationCSRFAndClientCreation(t *testing.T) {
 	if strings.Contains(guidePage.Body.String(), "0123456789abcdef0123456789abcdef") {
 		t.Fatal("integration guide must not expose a client secret")
 	}
-	channelsPage := serve(handler, http.MethodGet, "/admin/channels", nil, cookie)
+	channelsPage := serve(handler, http.MethodGet, "/admin/channels?type=feishu", nil, cookie)
 	if channelsPage.Code != http.StatusOK || !strings.Contains(channelsPage.Body.String(), `name="keyword"`) || !strings.Contains(channelsPage.Body.String(), "安全关键词") {
 		t.Fatalf("channel keyword UI response = %d, %s", channelsPage.Code, channelsPage.Body.String())
 	}
@@ -275,5 +275,57 @@ func TestChannelEdit(t *testing.T) {
 	}
 	if got := serve(h, http.MethodGet, "/admin/channels?edit=missing", nil, cookie); got.Code != http.StatusNotFound {
 		t.Fatalf("missing channel status %d", got.Code)
+	}
+}
+
+func TestWxPusherChannelEditor(t *testing.T) {
+	h, _ := newTestHandler(t)
+	login := serve(h, http.MethodPost, "/admin/login", url.Values{"username": {"admin"}, "password": {"correct horse battery staple"}}, nil)
+	cookie := login.Result().Cookies()[0]
+	page := serve(h, http.MethodGet, "/admin/channels?type=wxpusher", nil, cookie)
+	if page.Code != http.StatusOK || strings.Contains(page.Body.String(), `name="smtp_host"`) || strings.Contains(page.Body.String(), `name="endpoint"`) {
+		t.Fatal("WxPusher editor must show only applicable fields")
+	}
+	form := url.Values{
+		"csrf": {extractCSRF(t, page.Body.String())}, "id": {"wxpusher.ops"},
+		"type": {"wxpusher"}, "secret": {"AT_test_only"}, "wxpusher_uids": {"UID_test"},
+		"wxpusher_topic_ids": {"123"}, "enabled": {"on"},
+	}
+	save := func() string {
+		t.Helper()
+		response := serve(h, http.MethodPost, "/admin/channels/save", form, cookie)
+		if response.Code != http.StatusSeeOther {
+			t.Fatalf("save returned %d", response.Code)
+		}
+		return response.Header().Get("Location")
+	}
+	if got := save(); got != "/admin/channels?ok=saved" {
+		t.Fatalf("create redirected to %q", got)
+	}
+	page = serve(h, http.MethodGet, "/admin/channels?edit=wxpusher.ops", nil, cookie)
+	html := page.Body.String()
+	if strings.Contains(html, "AT_test_only") || !strings.Contains(html, `value="UID_test"`) || !strings.Contains(html, `value="123"`) {
+		t.Fatal("editor must show recipients and omit the app token")
+	}
+	form.Del("secret")
+	form.Set("editing", "1")
+	form.Set("wxpusher_uids", "")
+	form.Set("wxpusher_topic_ids", "-1")
+	if got := save(); !strings.Contains(got, "edit=wxpusher.ops&error=") {
+		t.Fatalf("invalid topic redirected to %q", got)
+	}
+	form.Set("wxpusher_topic_ids", "456")
+	if got := save(); got != "/admin/channels?ok=saved" {
+		t.Fatalf("edit redirected to %q", got)
+	}
+	input, err := h.cfg.Gateway.ChannelForEdit(context.Background(), "wxpusher.ops")
+	if err != nil || len(input.WxPusherUIDs) != 0 || len(input.WxPusherTopicIDs) != 1 || input.WxPusherTopicIDs[0] != 456 {
+		t.Fatalf("recipient update failed: %v", err)
+	}
+	toggle := url.Values{"csrf": {form.Get("csrf")}, "id": {"wxpusher.ops"}, "action": {"toggle"}}
+	serve(h, http.MethodPost, "/admin/channels/action", toggle, cookie)
+	input, err = h.cfg.Gateway.ChannelForEdit(context.Background(), "wxpusher.ops")
+	if err != nil || input.Enabled || len(input.WxPusherTopicIDs) != 1 {
+		t.Fatalf("toggle did not preserve recipients: %v", err)
 	}
 }

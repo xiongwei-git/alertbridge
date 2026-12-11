@@ -7,13 +7,13 @@
   <meta name="theme-color" content="#0e1b2c">
   <title>{{.Title}} · AlertBridge</title>
   <link rel="icon" href="/admin/assets/alertbridge-mark.svg?v=7" type="image/svg+xml">
-  <link rel="stylesheet" href="/admin/assets/app.css?v=7">
+  <link rel="stylesheet" href="/admin/assets/app.css?v=8">
 </head>
 <body>
 {{if .Active}}
   <div class="app-shell">
     <aside class="sidebar" aria-label="管理导航">
-      <a class="brand" href="/admin/" aria-label="AlertBridge 首页"><img class="brand-mark" src="/admin/assets/alertbridge-mark.svg?v=7" alt=""><span>AlertBridge<small>Notification Gateway</small></span></a>
+      <a class="brand" href="/admin/"><img class="brand-mark" src="/admin/assets/alertbridge-mark.svg?v=7" alt=""><span>AlertBridge<small>Notification Gateway</small></span></a>
       <nav>
         <a class="{{if eq .Active "dashboard"}}active{{end}}" href="/admin/">运行概览</a>
         <a class="{{if eq .Active "clients"}}active{{end}}" href="/admin/clients">客户端</a>
@@ -28,8 +28,8 @@
         <button type="submit" class="button ghost full">退出登录</button>
       </form>
     </aside>
-    <main class="main-content">
-      <header class="page-header"><div><p class="eyebrow">CONTROL PLANE</p><h1>{{.Title}}</h1></div><span class="live-indicator"><i></i>服务运行中</span></header>
+    <main class="main-content{{if eq .Active "channels"}} channels-page{{end}}">
+      <header class="page-header"><div>{{if ne .Active "channels"}}<p class="eyebrow">CONTROL PLANE</p>{{end}}<h1>{{.Title}}</h1></div><span class="live-indicator"><i></i>服务运行中</span></header>
       {{if .Notice}}<div class="notice success" role="status">{{.Notice}}</div>{{end}}
       {{if .Error}}<div class="notice error" role="alert">{{.Error}}</div>{{end}}
       {{template "content" .}}

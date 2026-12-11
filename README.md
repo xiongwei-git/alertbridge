@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/xiongwei-git/alertbridge/actions/workflows/ci.yml/badge.svg)](https://github.com/xiongwei-git/alertbridge/actions/workflows/ci.yml)
 
-AlertBridge 是用 Go 和 SQLite 实现的单实例通知网关。它接收 HTTP 事件，按路由和严重程度投递到飞书、Telegram、ntfy 或 SMTP，并保存事件、故障状态和每次投递记录。
+AlertBridge 是用 Go 和 SQLite 实现的单实例通知网关。它接收 HTTP 事件，按路由和严重程度投递到飞书、Telegram、ntfy、WxPusher 或 SMTP，并保存事件、故障状态和每次投递记录。
 
 [项目网站与模拟 Demo](https://opensource.tedxiong.com/alertbridge/) · [English](README.en.md) · [部署](docs/deployment.md) · [API](docs/api.md) · [MCP / Dots](docs/mcp.md) · [发布记录](CHANGELOG.md)
 
-当前发布版本：**v0.6.3**。支持已有渠道编辑，并正式收录现有生产 MCP 2.0、可选 Events 与 EgressHub SDK 基线；通知 API 与管理员登录保持兼容。MCP 协议固定为 `2026-07-28`，不再支持旧版 initialize 握手。
+当前发布版本：**v0.6.4**。支持已有渠道编辑，并正式收录现有生产 MCP 2.0、可选 Events 与 EgressHub SDK 基线；通知 API 与管理员登录保持兼容。MCP 协议固定为 `2026-07-28`，不再支持旧版 initialize 握手。
 
 运行服务的域名根路径 `/` 自动提供无需登录的项目介绍页，不展示业务数据，无需额外配置 Nginx 静态页面。API、MCP 和后台认证不变。见[介绍页说明及旧配置迁移](docs/showcase-deployment.md#运行服务的公开根路径介绍页)。
 
@@ -17,7 +17,7 @@ AlertBridge 是用 Go 和 SQLite 实现的单实例通知网关。它接收 HTTP
 | 完整事件 | `POST /api/v1/events`；HMAC-SHA256、时间窗、Nonce 防重放、事件 ID 幂等 |
 | 一次性通知 | `POST /api/v1/notifications`；请求头 Bearer 令牌，服务端固定来源、路由和级别 |
 | 故障状态 | `firing` / `resolved`，按客户端、路由和去重键关联；支持去重和静默窗口 |
-| 出站投递 | 飞书、Telegram、ntfy、TLS SMTP；SQLite 持久队列、退避重试、死信及人工重新入队 |
+| 出站投递 | 飞书、Telegram、ntfy、WxPusher、TLS SMTP；SQLite 持久队列、退避重试、死信及人工重新入队 |
 | 管理后台 | 服务端渲染；配置客户端、渠道（支持已有渠道编辑）、路由、静默窗口，查询投递记录 |
 | 管理员登录 | 本地密码；可选 OIDC Authorization Code + PKCE S256，按 issuer + subject 绑定管理员 |
 | Agent 查询 | 可选只读 MCP；查询历史、详情与活跃故障，支持 Dots OAuth 或独立固定 Bearer |
@@ -54,10 +54,10 @@ cd alertbridge
 mkdir -p /www/wwwroot/alertbridge
 cd /www/wwwroot/alertbridge
 curl -fsSLo compose.yaml \
-  https://raw.githubusercontent.com/xiongwei-git/alertbridge/v0.6.3/compose.yaml
+  https://raw.githubusercontent.com/xiongwei-git/alertbridge/v0.6.4/compose.yaml
 ```
 
-按 [部署指南](docs/deployment.md) 创建 `.env` 和文件型管理员 Secret，将 `ALERTBRIDGE_IMAGE_TAG` 固定为 `v0.6.3`，再启动服务。基础部署使用密码登录；OIDC 另需同版本 `compose.oidc.yaml`、身份提供方和受限配置文件。
+按 [部署指南](docs/deployment.md) 创建 `.env` 和文件型管理员 Secret，将 `ALERTBRIDGE_IMAGE_TAG` 固定为 `v0.6.4`，再启动服务。基础部署使用密码登录；OIDC 另需同版本 `compose.oidc.yaml`、身份提供方和受限配置文件。
 
 应用只绑定 `127.0.0.1:18080`，由 Nginx 提供 HTTPS。唯一镜像发布源改为阿里云 ACR，支持 `linux/amd64` 与 `linux/arm64`：
 
