@@ -52,7 +52,7 @@ umask 077
 mkdir -p secrets
 chmod 700 secrets
 printf '%s\n' \
-  'ALERTBRIDGE_IMAGE=crpi-2q1p9uwje81xbddu.cn-shanghai.personal.cr.aliyuncs.com/ted_docker_mirror/ted' \
+  'ALERTBRIDGE_IMAGE=crpi-2q1p9uwje81xbddu.cn-shanghai.personal.cr.aliyuncs.com/ted_docker_mirror/alertbridge' \
   'ALERTBRIDGE_IMAGE_TAG=v0.6.4' \
   'ALERTBRIDGE_PORT=18080' \
   'ALERTBRIDGE_ADMIN_USERNAME=admin' \
@@ -86,7 +86,7 @@ chmod 600 .env
 docker login crpi-2q1p9uwje81xbddu.cn-shanghai.personal.cr.aliyuncs.com -u '<获授权的 Registry 登录名>'
 ```
 
-当前主分支 Compose 默认使用公网 ACR；已发布的 `v0.5.1` 等历史 Compose 文件不会重写，所以上文 `.env` 显式设置 `ALERTBRIDGE_IMAGE`，使旧文件也从 ACR 拉取。当前发布为 `v0.6.4`，历史镜像仍保留。镜像仓库需授权账号访问；公开 GitHub 仓库不等于公开 ACR 拉取权限。
+主分支 Compose 默认使用公网 ACR 的 `alertbridge` 仓库。使用 `v0.6.4` 标签内的 Compose 文件时，按上文在 `.env` 显式设置 `ALERTBRIDGE_IMAGE`。早期 ACR 镜像保留在原仓库，回滚时使用先前的完整镜像引用。镜像仓库需授权账号访问；公开 GitHub 仓库不等于公开 ACR 拉取权限。
 
 ```sh
 docker compose config
@@ -120,7 +120,7 @@ Compose 默认启用：回环端口、非 root UID 10001、只读根文件系统
 CI 推送和通用部署使用公网地址。只有能够访问该实例内网端点的阿里云同地域 ECS 才应将 `.env` 中已有的 `ALERTBRIDGE_IMAGE` 一行替换为：不要重复追加同名变量，不要将 VPC 地址用于普通 VPS、本机或 GitHub 托管 Runner。
 
 ```sh
-ALERTBRIDGE_IMAGE=crpi-2q1p9uwje81xbddu-vpc.cn-shanghai.personal.cr.aliyuncs.com/ted_docker_mirror/ted
+ALERTBRIDGE_IMAGE=crpi-2q1p9uwje81xbddu-vpc.cn-shanghai.personal.cr.aliyuncs.com/ted_docker_mirror/alertbridge
 ```
 
 首次改用 VPC 地址时，需另行登录对应的 VPC Registry（公网登录不会自动替代 VPC 登录）：

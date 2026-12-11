@@ -62,10 +62,10 @@ curl -fsSLo compose.yaml \
 应用只绑定 `127.0.0.1:18080`，由 Nginx 提供 HTTPS。唯一镜像发布源改为阿里云 ACR，支持 `linux/amd64` 与 `linux/arm64`：
 
 ```text
-crpi-2q1p9uwje81xbddu.cn-shanghai.personal.cr.aliyuncs.com/ted_docker_mirror/ted
+crpi-2q1p9uwje81xbddu.cn-shanghai.personal.cr.aliyuncs.com/ted_docker_mirror/alertbridge
 ```
 
-当前仓库拉取需要授权账号及 `docker login`，不支持匿名部署。现有 `v0.5.1` 镜像已在 ACR；旧版本 Compose 不会重写，请按[部署指南](docs/deployment.md)在 `.env` 明确设置 `ALERTBRIDGE_IMAGE`。后续版本直接构建并发布到 ACR，不再发布 GHCR 或执行跨仓库复制；历史 GHCR 镜像保留。公网地址用于 CI 和通用部署，阿里云同地域 ECS 可显式选择 VPC 地址。SBOM 与来源证明保留并签证为 GitHub 构建产物，见 [ADR-014](docs/decisions/ADR-014-acr-only-image-publishing.md)。
+当前仓库拉取需要授权账号及 `docker login`，不支持匿名部署。早期 ACR 镜像保留在原仓库。使用 `v0.6.4` 标签内的 Compose 文件时，请按[部署指南](docs/deployment.md)在 `.env` 明确设置 `ALERTBRIDGE_IMAGE`。后续版本直接构建并发布到 ACR，不再发布 GHCR 或执行跨仓库复制；历史 GHCR 镜像保留。公网地址用于 CI 和通用部署，阿里云同地域 ECS 可显式选择 VPC 地址。SBOM 与来源证明保留并签证为 GitHub 构建产物，见 [ADR-014](docs/decisions/ADR-014-acr-only-image-publishing.md)。
 
 ## 接入接口
 

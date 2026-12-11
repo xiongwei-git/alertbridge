@@ -9,7 +9,7 @@ Use Docker Engine with Compose v2, curl, OpenSSL, an NTP-synchronized Linux host
 ACR is the only image publication source:
 
 ```text
-crpi-2q1p9uwje81xbddu.cn-shanghai.personal.cr.aliyuncs.com/ted_docker_mirror/ted
+crpi-2q1p9uwje81xbddu.cn-shanghai.personal.cr.aliyuncs.com/ted_docker_mirror/alertbridge
 ```
 
 This repository requires authorized pull credentials. An anonymous manifest request for v0.5.1 returned HTTP 401 on 2026-10-17. Public source code does not provide anonymous registry access. Obtain an authorized registry account before deployment, then enter the password interactively:
@@ -22,7 +22,7 @@ Do not put registry passwords in command arguments, `.env`, service environment 
 
 ## Minimal installation
 
-Download the matching v0.6.4 Compose file. The public ACR endpoint is the default. Historical release files remain immutable; older files that default to GHCR require an explicit ACR image override.
+Download the matching v0.6.4 Compose file. The public ACR endpoint is the default. The v0.6.4 tagged Compose file retains its original image default, so set `ALERTBRIDGE_IMAGE` as shown. Keep the previous image reference when preparing a rollback.
 
 ```sh
 mkdir -p /www/wwwroot/alertbridge
@@ -33,7 +33,7 @@ umask 077
 mkdir -p secrets
 chmod 700 secrets
 printf '%s\n' \
-  'ALERTBRIDGE_IMAGE=crpi-2q1p9uwje81xbddu.cn-shanghai.personal.cr.aliyuncs.com/ted_docker_mirror/ted' \
+  'ALERTBRIDGE_IMAGE=crpi-2q1p9uwje81xbddu.cn-shanghai.personal.cr.aliyuncs.com/ted_docker_mirror/alertbridge' \
   'ALERTBRIDGE_IMAGE_TAG=v0.6.4' \
   'ALERTBRIDGE_PORT=18080' \
   'ALERTBRIDGE_ADMIN_USERNAME=admin' \
@@ -60,7 +60,7 @@ Configure Baota's HTTPS reverse proxy to `http://127.0.0.1:18080`, preserving th
 Only same-region Alibaba ECS hosts with access to this instance's VPC endpoint should replace the existing `ALERTBRIDGE_IMAGE` line in `.env` with:
 
 ```dotenv
-ALERTBRIDGE_IMAGE=crpi-2q1p9uwje81xbddu-vpc.cn-shanghai.personal.cr.aliyuncs.com/ted_docker_mirror/ted
+ALERTBRIDGE_IMAGE=crpi-2q1p9uwje81xbddu-vpc.cn-shanghai.personal.cr.aliyuncs.com/ted_docker_mirror/alertbridge
 ```
 
 Do not append duplicate keys. Log in to that endpoint separately:

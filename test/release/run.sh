@@ -48,7 +48,7 @@ printf '%s\n' 'release-check-password' > "$secret_file"
 chmod 644 "$secret_file"
 
 ALERTBRIDGE_ADMIN_PASSWORD_FILE="$secret_file" ALERTBRIDGE_IMAGE_TAG=v9.8.7 docker compose -f "$project_dir/compose.yaml" config > "$prod_compose"
-require_match 'image: crpi-2q1p9uwje81xbddu\.cn-shanghai\.personal\.cr\.aliyuncs\.com/ted_docker_mirror/ted:v9\.8\.7' "$prod_compose"
+require_match 'image: crpi-2q1p9uwje81xbddu\.cn-shanghai\.personal\.cr\.aliyuncs\.com/ted_docker_mirror/alertbridge:v9\.8\.7' "$prod_compose"
 require_match 'file: .*/secrets/admin_password' "$prod_compose"
 require_match 'target: /run/secrets/admin_password' "$prod_compose"
 require_match 'target: /var/lib/alertbridge-secrets' "$prod_compose"
@@ -77,7 +77,7 @@ printf '%s\n' \
   'ALERTBRIDGE_IMAGE_TAG=v9.8.7' \
   'ALERTBRIDGE_ADMIN_USERNAME=admin' > "$env_project/.env"
 (cd "$env_project" && docker compose config) > "$env_compose"
-require_match 'image: crpi-2q1p9uwje81xbddu\.cn-shanghai\.personal\.cr\.aliyuncs\.com/ted_docker_mirror/ted:v9\.8\.7' "$env_compose"
+require_match 'image: crpi-2q1p9uwje81xbddu\.cn-shanghai\.personal\.cr\.aliyuncs\.com/ted_docker_mirror/alertbridge:v9\.8\.7' "$env_compose"
 if grep -Fq 'release-check-password' "$env_compose"; then
   printf 'Compose rendered the bootstrap password into service metadata\n' >&2
   exit 1
